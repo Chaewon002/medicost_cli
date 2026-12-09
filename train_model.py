@@ -206,3 +206,5 @@ def main() -> None:
 
     joblib.dump(artifact, MODEL_PATH)
     print(f"\n[5. 저장 완료] 모델 파일이 생성되었습니다: {MODEL_PATH}")
+if __name__ == "__main__":
+    main()    
