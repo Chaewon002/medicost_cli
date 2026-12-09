@@ -90,6 +90,35 @@ def feature_a_predict_cost(model, profile: dict) -> float:
     return annual_usd
 
 
+def feature_b_simulate_savings(model, profile: dict) -> None:
+    base_cost = predict_single(model, profile)
+    scenarios = []
+    if profile["smoker"] == "yes":
+        scenarios.append(("금연 성공 시 (smoker -> no)", predict_single(model, dict(profile, smoker="no"))))
+    if profile["bmi"] > 24.9:
+        scenarios.append(("정상 체중 달성 시 (BMI -> 22.0)", predict_single(model, dict(profile, bmi=22.0))))
+    if profile["smoker"] == "yes" and profile["bmi"] > 24.9:
+        scenarios.append(("금연 + 정상 체중 동시 달성 시", predict_single(model, dict(profile, smoker="no", bmi=22.0))))
+
+    print("\n============================================================")
+    print("  [기능 B] 생활습관 개선 시 의료보험료 절감 시뮬레이션")
+    print("============================================================")
+    print(f"현재 조건 예상 연간 보험료 : ${base_cost:,.2f} (약 {base_cost * USD_TO_KRW:,.0f}원)")
+    print("-" * 60)
+    if not scenarios:
+        print("현재 비흡연자이며 정상 범위의 BMI를 유지하고 있습니다!")
+    else:
+        for title, new_cost in scenarios:
+            annual_save = base_cost - new_cost
+            save_pct = (annual_save / base_cost * 100.0) if base_cost > 0 else 0.0
+            print(f"* {title}")
+            print(f"  - 개선 후 예상 연간 비용 : ${new_cost:,.2f} (약 {new_cost * USD_TO_KRW:,.0f}원)")
+            if annual_save > 0:
+                print(f"  - 연간 예상 절감액       : ${annual_save:,.2f} (약 {annual_save * USD_TO_KRW:,.0f}원, -{save_pct:.1f}%)")
+                print(f"  - 5년 누적 예상 절감액   : ${annual_save * 5:,.2f} (약 {annual_save * 5 * USD_TO_KRW:,.0f}원)")
+    print("============================================================")
+
+
 def main() -> None:
     artifact = load_artifact()
     model = artifact["model"]
@@ -97,17 +126,21 @@ def main() -> None:
     while True:
         print("\n[메뉴 선택]")
         print("  1. 기능 A: 개인 연간·월간 예상 의료보험료 예측")
-        print("  2. 사용자 건강 정보 새로 입력하기")
+        print("  2. 기능 B: 생활습관 개선(금연·BMI 관리) 시 절감 시뮬레이션")
+        print("  3. 사용자 건강 정보 새로 입력하기")
         print("  0. 프로그램 종료")
         choice = input("\n원하는 기능 번호를 입력하세요: ").strip()
         if choice == "0":
             break
-        if choice == "2":
+        if choice == "3":
             current_profile = collect_user_profile()
-        elif choice == "1":
+        elif choice in {"1", "2"}:
             if current_profile is None:
                 current_profile = collect_user_profile()
-            feature_a_predict_cost(model, current_profile)
+            if choice == "1":
+                feature_a_predict_cost(model, current_profile)
+            elif choice == "2":
+                feature_b_simulate_savings(model, current_profile)
 
 
 if __name__ == "__main__":
